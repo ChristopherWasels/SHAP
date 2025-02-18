@@ -146,9 +146,10 @@ dmypy.json
 
 # Lightning-Hydra-Template
 configs/local/default.yaml
-/data/
+#/data/ # For SHAP, the dataset is really small, so it's fine to include it in the repo
 /logs/
 .env
 
 # Aim logging
 .aim
+ 
