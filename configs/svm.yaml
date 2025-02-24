@@ -1,0 +1,17 @@
+# @package _global_
+
+# specify here default configuration
+# order of defaults determines the order in which configs override each other
+defaults:
+  - _self_
+
+  - logger: null # set logger here or use command line (e.g. `python train.py logger=tensorboard`)
+  - paths: default
+#  - hydra: default
+#  - extras: default
+kernel: "sgd" # options: "linear", "sgd"
+target: "Temperature (K)"
+# task name, determines output directory path
+task_name: "train_svr"
+tags: ["svr"]
+

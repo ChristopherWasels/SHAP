@@ -1,8 +1,43 @@
 import numpy as np
 import pandas as pd
-from sklearn.svm import SVR
+from sklearn.svm import LinearSVR
+from sklearn.linear_model import SGDRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_squared_error as mse
+from sklearn.metrics import mean_absolute_percentage_error as mape
 import time
+import sys
+import rootutils
+from omegaconf import DictConfig
+import hydra
+
+
+rootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
+# ------------------------------------------------------------------------------------ #
+# the setup_root above is equivalent to:
+# - adding project root dir to PYTHONPATH
+#       (so you don't need to force user to install project as a package)
+#       (necessary before importing any local modules e.g. `from src import utils`)
+# - setting up PROJECT_ROOT environment variable
+#       (which is used as a base for paths in "configs/paths/default.yaml")
+#       (this way all filepaths are the same no matter where you run the code)
+# - loading environment variables from ".env" in root dir
+#
+# you can remove it if you:
+# 1. either install project as a package or move entry files to project root dir
+# 2. set `root_dir` to "." in "configs/paths/default.yaml"
+#
+# more info: https://github.com/ashleve/rootutils
+# ------------------------------------------------------------------------------------ #
+
+
+from src.utils import (
+    RankedLogger,
+    task_wrapper,
+)
+
+log = RankedLogger(__name__, rank_zero_only=True)
 
 
 # Init Abbreviations for the columns in the sim data
@@ -20,45 +55,74 @@ SOD = "StandoffDistance_mm"  # Standoff distance of the Simulation [mm]
 C_DEPTH = "CavityDepth_mm"  # Cavity depth of defects in simulation [mm]
 C_RADIUS = "CavityRadius_mm"  # Cavity radius of defects in simulation [mm]
 
-Particle_columns = [DIAMETER, V_X, V_Y, V_Z, V_TOTAL, T]  # All columns that are present in the particle data csv files
-Sim_columns = [SIM_ID, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]  # All columns that are used form the process parameter file for the simulations
-Data_columns = Particle_columns + Sim_columns  # All columns that will be used for the ML model
+@task_wrapper
+def train_svm(cfg: DictConfig):
 
-def main():
+    kernel = cfg.get("kernel") # get kernel from config
+    target_variable = cfg.get("target") # which variable to predict
+
+    log.info(f"Start training {kernel} SVR for {target_variable}")
+
+    if kernel == "sgd": # Linear svm using stochastic gradient descent
+        svr = SGDRegressor(max_iter=1000, tol=1e-3)
+    elif kernel == "linear":
+        svr = LinearSVR(random_state=0, tol=1e-05)
+    else:
+        raise ValueError(f"Invalid kernel {kernel}")
+
+    regr = make_pipeline(StandardScaler(), svr) # Standardize the data before training
+
     particle_data = pd.read_pickle("data/particle_data.pkl")
-    print("data loaded")
-    svr_rbf = SVR(kernel="rbf", C=100, gamma=0.1, epsilon=0.1)
-    svr_lin = SVR(kernel="linear", C=100, gamma="auto")
-    svr_poly = SVR(kernel="poly", C=100, gamma="auto", degree=3, epsilon=0.1, coef0=1)
-    
+
     input_variables = [DIAMETER, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]
-    target_variables = [V_X, V_Y, V_Z, V_TOTAL, T]
+    svm_input = particle_data[input_variables].values  # Convert to NumPy array
+    svm_target = particle_data[target_variable].values  # Convert to NumPy array
+
+    start_time = time.time()
+    regr.fit(svm_input, svm_target) # Fit  regressor to the data
+    svr_time = time.time() - start_time
+
+    log.info(f'Finished training {kernel} SVR for {target_variable}')
+
+    svr_prediction = regr.predict(svm_input)
+    r2_score = regr.score(svm_input, svm_target) # compute metrics
+    mse_score = mse(svr_prediction, svm_target)
+    mape_score = mape(svr_prediction, svm_target)
     
-    svm_input = particle_data[input_variables]
-    result_df = pd.DataFrame(columns=["SVR", "Target", "R2", "MSE", "Time"])
-    
-    for target in target_variables:
-        print(f'Fitting SVR for {target}')
-        svm_target = particle_data[target]
-        
-        start_time = time.time()
-        svr_rbf.fit(svm_input, svm_target)
-        rbf_time = time.time() - start_time
-        
-        start_time = time.time()
-        svr_lin.fit(svm_input, svm_target)
-        lin_time = time.time() - start_time
-        
-        start_time = time.time()
-        svr_poly.fit(svm_input, svm_target)
-        poly_time = time.time() - start_time
-        
-        result_df = result_df.append({"SVR": "RBF", "Target": target, "R2": svr_rbf.score(svm_input, svm_target), "MSE": mse(svr_rbf.predict(svm_input), svm_target), "Time": rbf_time}, ignore_index=True)
-        result_df = result_df.append({"SVR": "Linear", "Target": target, "R2": svr_lin.score(svm_input, svm_target), "MSE": mse(svr_lin.predict(svm_input), svm_target), "Time": lin_time}, ignore_index=True)
-        result_df = result_df.append({"SVR": "Poly", "Target": target, "R2": svr_poly.score(svm_input, svm_target), "MSE": mse(svr_poly.predict(svm_input), svm_target), "Time": poly_time}, ignore_index=True)
-    
-    result_df.to_pickle("data/svr_results.pkl")
-    print(result_df)
+    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "MSE": mse_score, "MAPE": mape_score, "Time": svr_time}, regr
+
+
+@hydra.main(version_base="1.3", config_path="../configs", config_name="svm.yaml")
+def main(cfg: DictConfig):
+    """Main entry point for training.
+
+    :param cfg: DictConfig configuration composed by Hydra.
+    :return: Optional[float] with optimized metric value.
+    """
+    # apply extra utilities
+    # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
+    valid_kernels = ["sgd", "linear"]
+    valid_target_variables = [V_X, V_Y, V_Z, V_TOTAL, T]
+
+    if cfg.get("kernel") not in valid_kernels:
+        log.error(f"Invalid kernel. Choose from {valid_kernels}")
+        sys.exit(1)
+    if cfg.get("target") not in valid_target_variables:
+        log.error(f"Invalid target variable. Choose from {valid_target_variables}")
+        sys.exit(1)
+
+    #extras(cfg)
+
+    # train the model
+    results,_ = train_svm(cfg)
+
+    log.info(f"""
+    Scores for {cfg.get("kernel")} SVR for {cfg.get("target")}:
+    R2: {results["R2"]}
+    MSE: {results["MSE"]}
+    MAPE: {results["MAPE"]}
+    Training Duration: {results["Time"]}
+    """)
 
 if __name__ == "__main__":
     main()
