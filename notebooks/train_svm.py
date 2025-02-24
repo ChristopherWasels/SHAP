@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from sklearn.svm import LinearSVR
+from sklearn.svm import LinearSVR, SVR
 from sklearn.linear_model import SGDRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -64,9 +64,18 @@ def train_svm(cfg: DictConfig):
     log.info(f"Start training {kernel} SVR for {target_variable}")
 
     if kernel == "sgd": # Linear svm using stochastic gradient descent
-        svr = SGDRegressor(max_iter=1000, tol=1e-3)
+        svr = SGDRegressor(max_iter=10000, tol=1e-05)
     elif kernel == "linear":
         svr = LinearSVR(random_state=0, tol=1e-05)
+    elif kernel == "poly":
+        svr = SVR(kernel='poly', C=1.0, degree=3)
+    elif kernel == "rbf":
+        svr = SVR(kernel='rbf', C=1.0, gamma='scale')
+    elif kernel == "sigmoid":
+        svr = SVR(kernel='sigmoid',
+                  C=1.0,
+                  gamma='scale',
+                  coef0=0.0)
     else:
         raise ValueError(f"Invalid kernel {kernel}")
 
@@ -101,7 +110,7 @@ def main(cfg: DictConfig):
     """
     # apply extra utilities
     # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
-    valid_kernels = ["sgd", "linear"]
+    valid_kernels = ["sgd", "linear", "poly", "rbf", "sigmoid"]
     valid_target_variables = [V_X, V_Y, V_Z, V_TOTAL, T]
 
     if cfg.get("kernel") not in valid_kernels:
