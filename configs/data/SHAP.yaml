@@ -1,0 +1,22 @@
+_target_: src.data.SHAP_datamodule.SHAP_datamodule
+data_dir: ${paths.data_dir}
+data_file: 'particle_data.pkl'
+batch_size: 512 # Needs to be divisible by the number of devices (e.g., if in a distributed setup)
+train_val_test_split: [0.8,0.1,0.1]
+num_workers: 1
+pin_memory: True
+input_variables: [
+    "Particle diameters (um)", #Particle diameter []
+    "GasPressure_bar", # Gas pressure of the Simulation [bar]
+    "GasTemperature_K", # Gas temperature of the Simulation [K]
+    "PowderFeedRate_g_per_min", # Powder feed rate of the Simulation [g/min]
+    "StandoffDistance_mm", # Standoff distance of the Simulation [mm]
+    "CavityDepth_mm", # Cavity depth of defects in simulation [mm]
+    "CavityRadius_mm", # Cavity radius of defects in simulation [mm]
+    ]
+target_variables: [
+    "Velocity Ux (m/s)", # particle velocity in x direction [m/s]
+    "Total velocity (m/s)", # total particle velocity [m/s]
+    "Temperature (K)", # Total particle temperature [K]
+    ]
+

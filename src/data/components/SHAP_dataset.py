@@ -1,0 +1,50 @@
+
+from torch.utils.data import Dataset
+import torch
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+
+
+class SHAP_dataset(Dataset):
+    def __init__(self, particle_data,input_variables,target_variables):
+        self.part_data = particle_data
+        self.input = input_variables
+        self.target = target_variables
+        self.scaler_input = StandardScaler()
+        self.scaler_input.fit(self.part_data[self.input].values)
+        self.scaler_target = StandardScaler()
+        self.scaler_target.fit(self.part_data[self.target].values) 
+
+        if not isinstance(self.part_data, pd.DataFrame):
+            raise TypeError("particle_data must be a pandas DataFrame")
+        
+        missing_input_cols = [col for col in self.input if col not in self.part_data.columns]
+        missing_target_cols = [col for col in self.target if col not in self.part_data.columns]
+        
+        if missing_input_cols:
+            raise ValueError(f"Input variables columns missing in particle_data: {missing_input_cols}")
+        if missing_target_cols:
+            raise ValueError(f"Target variables columns missing in particle_data: {missing_target_cols}")
+
+
+    def __len__(self):
+        #if self.input ==None or self.target == None:
+        #    raise ValueError("Input/Target not initalized")
+        return self.part_data.shape[0]
+    def get_scaler_input(self):
+        return self.scaler_input
+    def get_scaler_target(self):
+        return self.scaler_target
+    def __getitem__(self, idx):
+        input = self.part_data[self.input].iloc[idx].values
+        if self.scaler_input is not None:
+            input = self.scaler_input.transform(input.reshape(1, -1)).flatten()
+        input = torch.from_numpy(input,).float()
+
+        target = self.part_data[self.target].iloc[idx].values
+        #print(f'shape before {target.shape}')
+        if self.scaler_target is not None:
+            target = self.scaler_target.transform(target.reshape(1, -1)).flatten()
+        target = torch.from_numpy(target).float()
+        #print(f'shape after {target.shape}')
+        return input, target
