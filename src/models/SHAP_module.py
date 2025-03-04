@@ -2,9 +2,9 @@ from typing import Any, Dict, Tuple
 
 import torch
 from lightning import LightningModule
-from torchmetrics.regression import MeanSquaredError, R2Score, MeanAbsolutePercentageError
 from src.models.components.Logger import Logger
 from torch.optim.lr_scheduler import LambdaLR
+import numpy as np
 
 class SHAP_module(LightningModule):
     """Example of a `LightningModule` for predicting velocity and temperature given process parameters  for PVD.
@@ -63,7 +63,7 @@ class SHAP_module(LightningModule):
         self.save_hyperparameters(logger=False,ignore=['model'])
 
         # metric objects for calculating and averaging accuracy across batches
-        self.metric_logger = Logger(MSE=MeanSquaredError(), R2=R2Score(), MAPE=MeanAbsolutePercentageError())
+        self.metric_logger = Logger()
         #self.save_hyperparameters(ignore=['model'],logger=False)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -109,7 +109,7 @@ class SHAP_module(LightningModule):
             - A tensor of target labels.
         """
         input, target = batch
-        print(f'input shape {input.shape}, target shape {target.shape}')
+        #print(f'input shape {input.shape}, target shape {target.shape}')
         prediction = self.forward(input)
         loss = self.criterion(prediction.to(torch.float32), target.to(torch.float32))
         return loss, prediction, target
@@ -132,13 +132,15 @@ class SHAP_module(LightningModule):
         else:
             self.log("train_loss",loss,sync_dist=True)
         # update and log metrics
-        preds = preds.detach().cpu().numpy()
-        targets = targets.detach().cpu().numpy()
+        preds = np.atleast_2d(preds.detach().cpu().numpy())
+        targets = np.atleast_2d(targets.detach().cpu().numpy()) # make sure the shape is correct
+
+        scaler = self.trainer.datamodule.scaler_target
         
         if self.trainer.datamodule.scaler_input is not None:
-            preds = self.trainer.datamodule.scaler_input.inverse_transform(preds) # reverse the transformation
+            preds = scaler.inverse_transform(preds) # reverse the transformation
         if self.trainer.datamodule.scaler_target is not None:
-            targets= self.trainer.datamodule.scaler_target.inverse_transform(targets) # reverse the transformation
+            targets= scaler.inverse_transform(targets) # reverse the transformation
         self.metric_logger.log_train_metrics(preds, targets)
         # return loss or backpropagation will fail
 
@@ -170,13 +172,16 @@ class SHAP_module(LightningModule):
         else:
             self.log("val_loss",loss,sync_dist=True)
 
-        preds = preds.detach().cpu().numpy()
-        targets = targets.detach().cpu().numpy()
+        preds = np.atleast_2d(preds.detach().cpu().numpy())
+        targets = np.atleast_2d(targets.detach().cpu().numpy()) # make sure the shape is correct
+
+        scaler = self.trainer.datamodule.scaler_target
         
         if self.trainer.datamodule.scaler_input is not None:
-            preds = self.trainer.datamodule.scaler_input.inverse_transform(preds) # reverse the transformation
+            preds = scaler.inverse_transform(preds) # reverse the transformation
         if self.trainer.datamodule.scaler_target is not None:
-            targets= self.trainer.datamodule.scaler_target.inverse_transform(targets) # reverse the transformation
+            targets= scaler.inverse_transform(targets) # reverse the transformation
+       #print(f'preds shape {preds.shape}, targets shape {targets.shape}')
         self.metric_logger.log_val_metrics(preds, targets)
 
     def on_validation_epoch_end(self) -> None:
@@ -207,13 +212,15 @@ class SHAP_module(LightningModule):
         else:
             self.log("test_loss", loss, sync_dist=True) 
 
-        preds = preds.detach().cpu().numpy()
-        targets = targets.detach().cpu().numpy()
+        preds = np.atleast_2d(preds.detach().cpu().numpy())
+        targets = np.atleast_2d(targets.detach().cpu().numpy()) # make sure the shape is correct
 
+        scaler = self.trainer.datamodule.scaler_target
+        
         if self.trainer.datamodule.scaler_input is not None:
-            preds = self.trainer.datamodule.scaler_input.inverse_transform(preds) # reverse the transformation
+            preds = scaler.inverse_transform(preds) # reverse the transformation
         if self.trainer.datamodule.scaler_target is not None:
-            targets= self.trainer.datamodule.scaler_target.inverse_transform(targets) # reverse the transformation
+            targets= scaler.inverse_transform(targets) # reverse the transformation
         self.metric_logger.log_test_metrics(preds, targets)
     
     def on_test_epoch_end(self) -> None:
