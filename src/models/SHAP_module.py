@@ -137,9 +137,8 @@ class SHAP_module(LightningModule):
 
         scaler = self.trainer.datamodule.scaler_target
         
-        if self.trainer.datamodule.scaler_input is not None:
+        if scaler is not None:
             preds = scaler.inverse_transform(preds) # reverse the transformation
-        if self.trainer.datamodule.scaler_target is not None:
             targets= scaler.inverse_transform(targets) # reverse the transformation
         self.metric_logger.log_train_metrics(preds, targets)
         # return loss or backpropagation will fail
@@ -177,9 +176,8 @@ class SHAP_module(LightningModule):
 
         scaler = self.trainer.datamodule.scaler_target
         
-        if self.trainer.datamodule.scaler_input is not None:
+        if scaler is not None:
             preds = scaler.inverse_transform(preds) # reverse the transformation
-        if self.trainer.datamodule.scaler_target is not None:
             targets= scaler.inverse_transform(targets) # reverse the transformation
        #print(f'preds shape {preds.shape}, targets shape {targets.shape}')
         self.metric_logger.log_val_metrics(preds, targets)
@@ -217,9 +215,8 @@ class SHAP_module(LightningModule):
 
         scaler = self.trainer.datamodule.scaler_target
         
-        if self.trainer.datamodule.scaler_input is not None:
+        if scaler is not None:
             preds = scaler.inverse_transform(preds) # reverse the transformation
-        if self.trainer.datamodule.scaler_target is not None:
             targets= scaler.inverse_transform(targets) # reverse the transformation
         self.metric_logger.log_test_metrics(preds, targets)
     
