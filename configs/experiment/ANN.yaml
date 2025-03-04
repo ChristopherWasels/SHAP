@@ -24,9 +24,10 @@ trainer:
 model:
   optimizer:
     lr: 0.002
-  input_size: 7
-  h_layer_sizes: [200, 200, 200]
-  output_size: 3
+  model:
+    input_size: 7
+    h_layer_sizes: [200, 200, 200]
+    output_size: 3
 
 data:
   batch_size: 512
