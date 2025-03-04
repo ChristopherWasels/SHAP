@@ -3,7 +3,7 @@ data_dir: ${paths.data_dir}
 data_file: 'particle_data.pkl'
 batch_size: 512 # Needs to be divisible by the number of devices (e.g., if in a distributed setup)
 train_val_test_split: [0.8,0.1,0.1]
-num_workers: 1
+num_workers: 40
 pin_memory: True
 input_variables: [
     "Particle diameters (um)", #Particle diameter []
