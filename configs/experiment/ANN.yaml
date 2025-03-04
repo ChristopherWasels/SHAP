@@ -31,4 +31,5 @@ model:
 
 data:
   batch_size: 512
+  num_workers: 40
 

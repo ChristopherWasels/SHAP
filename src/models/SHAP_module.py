@@ -56,11 +56,11 @@ class SHAP_module(LightningModule):
 
         # this line allows to access init params with 'self.hparams' attribute
         # also ensures init params will be stored in ckpt
-        self.save_hyperparameters(logger=False)
 
         # loss function
         self.criterion = torch.nn.MSELoss()
         self.model = model
+        self.save_hyperparameters(logger=False,ignore=['model'])
 
         # metric objects for calculating and averaging accuracy across batches
         self.metric_logger = Logger(MSE=MeanSquaredError(), R2=R2Score(), MAPE=MeanAbsolutePercentageError())
@@ -108,8 +108,9 @@ class SHAP_module(LightningModule):
             - A tensor of predictions.
             - A tensor of target labels.
         """
-        img, target = batch
-        prediction = self.forward(img)
+        input, target = batch
+        print(f'input shape {input.shape}, target shape {target.shape}')
+        prediction = self.forward(input)
         loss = self.criterion(prediction.to(torch.float32), target.to(torch.float32))
         return loss, prediction, target
 
@@ -131,8 +132,16 @@ class SHAP_module(LightningModule):
         else:
             self.log("train_loss",loss,sync_dist=True)
         # update and log metrics
-        self.metric_logger.log_train_metrics(preds.detach(), targets.detach())
+        preds = preds.detach().cpu().numpy()
+        targets = targets.detach().cpu().numpy()
+        
+        if self.trainer.datamodule.scaler_input is not None:
+            preds = self.trainer.datamodule.scaler_input.inverse_transform(preds) # reverse the transformation
+        if self.trainer.datamodule.scaler_target is not None:
+            targets= self.trainer.datamodule.scaler_target.inverse_transform(targets) # reverse the transformation
+        self.metric_logger.log_train_metrics(preds, targets)
         # return loss or backpropagation will fail
+
         return loss
 
     def on_train_epoch_end(self) -> None:
@@ -160,7 +169,15 @@ class SHAP_module(LightningModule):
             raise Exception("Validation diverged")
         else:
             self.log("val_loss",loss,sync_dist=True)
-        self.metric_logger.log_val_metrics(preds.detach(), targets.detach())
+
+        preds = preds.detach().cpu().numpy()
+        targets = targets.detach().cpu().numpy()
+        
+        if self.trainer.datamodule.scaler_input is not None:
+            preds = self.trainer.datamodule.scaler_input.inverse_transform(preds) # reverse the transformation
+        if self.trainer.datamodule.scaler_target is not None:
+            targets= self.trainer.datamodule.scaler_target.inverse_transform(targets) # reverse the transformation
+        self.metric_logger.log_val_metrics(preds, targets)
 
     def on_validation_epoch_end(self) -> None:
         """
@@ -188,9 +205,16 @@ class SHAP_module(LightningModule):
         if torch.isnan(loss).item():
             raise Exception("Testing diverged")
         else:
-            self.log("test_loss", loss, sync_dist=True)
-        print("log test score")
-        self.metric_logger.log_test_metrics(preds.detach(), targets.detach())
+            self.log("test_loss", loss, sync_dist=True) 
+
+        preds = preds.detach().cpu().numpy()
+        targets = targets.detach().cpu().numpy()
+
+        if self.trainer.datamodule.scaler_input is not None:
+            preds = self.trainer.datamodule.scaler_input.inverse_transform(preds) # reverse the transformation
+        if self.trainer.datamodule.scaler_target is not None:
+            targets= self.trainer.datamodule.scaler_target.inverse_transform(targets) # reverse the transformation
+        self.metric_logger.log_test_metrics(preds, targets)
     
     def on_test_epoch_end(self) -> None:
         """Lightning hook that is called when a test epoch ends."""

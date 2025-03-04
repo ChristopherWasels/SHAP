@@ -3,12 +3,11 @@ from src.data.components.SHAP_dataset import SHAP_dataset
 import torch
 import json
 from lightning import LightningDataModule
-from torch.utils.data import ConcatDataset, DataLoader, Dataset, random_split
-from torchvision.transforms import transforms
-from scipy.interpolate import griddata
+from torch.utils.data import  DataLoader, Dataset, random_split
 import pandas as pd
 import os
 import numpy as np
+from sklearn.preprocessing import StandardScaler
 
 
 
@@ -81,8 +80,8 @@ class SHAP_datamodule(LightningDataModule):
         self.data_train: Optional[Dataset] = None
         self.data_val: Optional[Dataset] = None
         self.data_test: Optional[Dataset] = None
-        self.scaler_input = None
-        self.scaler_target = None
+        self.scaler_input = StandardScaler()
+        self.scaler_target = StandardScaler()
 
         self.batch_size_per_device = batch_size
 
@@ -120,12 +119,16 @@ class SHAP_datamodule(LightningDataModule):
             print(f"Loading data from {self.path_to_data}")
             p_data = pd.read_pickle(self.path_to_data) # read the particle data
             p_data= p_data[self.hparams.input_variables + self.hparams.target_variables] # select the input and target variables
+
+            #fit the scalers:
+            self.scaler_input.fit(p_data[self.hparams.input_variables].values)
+            self.scaler_target.fit(p_data[self.hparams.target_variables].values)
             split_size = [int(p * p_data.shape[0]) for p in self.hparams.train_val_test_split]
+            
             split_size[-1] = p_data.shape[0] - sum(split_size[:-1])  # Ensure the sum matches the total number of samples
             # Create dataset
-            dataset = SHAP_dataset(particle_data=p_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables)
-            self.scaler_input = dataset.get_scaler_input()
-            self.scaler_target = dataset.get_scaler_target()
+            dataset = SHAP_dataset(particle_data=p_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables,scaler_input=self.scaler_input,scaler_target=self.scaler_target)
+
             self.data_train, self.data_val, self.data_test = random_split(
                 dataset=dataset,
                 lengths=split_size,
@@ -198,8 +201,10 @@ class SHAP_datamodule(LightningDataModule):
         """
         pass
 
-    def reverse_scaling(self,scaled_data):
-        return self.scaler.inverse_transform(scaled_data)
+    # def reverse_input_scaling(self,scaled_data):
+    #     return self.scaler_input.inverse_transform(scaled_data)
+    # def reverse_target_scaling(self,scaled_data):
+    #     return self.scaler_target.inverse_transform(scaled_data)
  
 if __name__ == "__main__":
     _ = SHAP_datamodule()
