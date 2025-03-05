@@ -16,7 +16,7 @@ defaults:
   
 
   # config for hyperparameter optimization
-  - hparams_search: ANN_netsize
+  - hparams_search: null
   # experiment configs allow for version control of specific hyperparameters
   # e.g. best hyperparameters for given model and datamodule
   - experiment: null
