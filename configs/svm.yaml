@@ -9,7 +9,7 @@ defaults:
   - paths: default
 #  - hydra: default
 #  - extras: default
-kernel: "sgd" # options: "linear", "sgd"
+kernel: "rbf" # options: "linear", "sgd"
 target: "Temperature (K)"
 # task name, determines output directory path
 task_name: "train_svr"
