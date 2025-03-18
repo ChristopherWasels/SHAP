@@ -42,7 +42,7 @@ C_DEPTH = "CavityDepth_mm"  # Cavity depth of defects in simulation [mm]
 C_RADIUS = "CavityRadius_mm"  # Cavity radius of defects in simulation [mm]
 
 @task_wrapper
-def train_svm(cfg: DictConfig):
+def train_svm(cfg: DictConfig, rand_seed: int):
 
     kernel = cfg.get("kernel") # get kernel from config
     target_variable = cfg.get("target") # which variable to predict
@@ -57,7 +57,8 @@ def train_svm(cfg: DictConfig):
 
     input_variables = [DIAMETER, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]
     simulations = particle_data[SIM_ID].unique()
-    train_simulations, test_simulations = train_test_split(simulations, test_size=0.2)
+    
+    train_simulations, test_simulations = train_test_split(simulations, test_size=0.2, random_state=rand_seed)
     train_data = particle_data[particle_data[SIM_ID].isin(train_simulations)]
     test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
 
@@ -127,8 +128,10 @@ def main(cfg: DictConfig):
         log.error(f"Invalid target variable. Choose from {valid_target_variables}")
         sys.exit(1)
 
+    rand_seed = np.random.randint(0, 10000)
+    print(f"Random seed for train_test_split: {rand_seed}")
     # train the model
-    results, opt = train_svm(cfg)
+    results, opt = train_svm(cfg, rand_seed)
     log.info(f"""
     Scores for {cfg.get("kernel")} SVR for {cfg.get("target")}:
     R2: {results["R2"]}
@@ -137,10 +140,10 @@ def main(cfg: DictConfig):
     Training Duration: {results["Time"]} minutes
     """)
 
-    # Save the opt object to a pickle file
+    # Save the opt object and rand_seed to a pickle file
     file_name = f"./svm_opt_{cfg.get('kernel')}_{cfg.get('target')}.pkl"
     with open(file_name, "wb") as f:
-        pickle.dump(opt, f)
+        pickle.dump({"opt": opt, "rand_seed": rand_seed}, f)
 
 
 
