@@ -81,7 +81,7 @@ def train_svm(cfg: DictConfig):
 
     start_time = time.time()
     opt.fit(X_train, y_train)
-    svr_time = time.time() - start_time
+    svr_time = (time.time() - start_time)/60 # time in minutes
 
     log.info(f'Finished training {kernel} SVR for {target_variable}')
 
@@ -105,7 +105,7 @@ def main(cfg: DictConfig):
     # apply extra utilities
     # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
     valid_kernels = ["rbf"]
-    valid_target_variables = [V_X, V_Y, V_Z, V_TOTAL, T]
+    valid_target_variables = [V_X,T]
 
     if cfg.get("kernel") not in valid_kernels:
         log.error(f"Invalid kernel. Choose from {valid_kernels}")
@@ -121,11 +121,8 @@ def main(cfg: DictConfig):
     R2: {results["R2"]}
     RMSE: {results["RMSE"]}
     MAPE: {results["MAPE"]}
-    Training Duration: {results["Time"]}
+    Training Duration: {results["Time"]} minutes
     """)
-
-    log.info(f"Best parameters found: {opt.best_params_}")
-    log.info(f"Best cross-validation score: {opt.best_score_}")
 
     # Save the opt object to a pickle file
     with open("./svm_opt.pkl", "wb") as f:
