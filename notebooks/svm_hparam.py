@@ -5,6 +5,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_absolute_percentage_error as mape
 from sklearn.metrics import root_mean_squared_error as rmse
+from sklearn.metrics import r2_score as R2
 
 from sklearn.model_selection import train_test_split
 from skopt import BayesSearchCV
@@ -51,17 +52,27 @@ def train_svm(cfg: DictConfig):
     if kernel != "rbf":
         raise ValueError(f"Invalid kernel {kernel}. Only 'rbf' kernel is supported for hyperparameter search.")
 
-    svr = SVR(kernel=kernel)
-
-    regr = make_pipeline(StandardScaler(), svr) # Standardize the data before training
 
     particle_data = pd.read_pickle("data/particle_data.pkl")
 
     input_variables = [DIAMETER, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]
-    svm_input = particle_data[input_variables].values  # Convert to NumPy array
-    svm_target = particle_data[target_variable].values  # Convert to NumPy array
+    simulations = particle_data[SIM_ID].unique()
+    train_simulations, test_simulations = train_test_split(simulations, test_size=0.2)
+    train_data = particle_data[particle_data[SIM_ID].isin(train_simulations)]
+    test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
 
-    X_train, X_test, y_train, y_test = train_test_split(svm_input, svm_target, test_size=0.2, random_state=42)
+    svm_input_train = train_data[input_variables].values
+    svm_output_train = train_data[target_variable].values
+
+    svm_input_test = test_data[input_variables].values
+    svm_output_test = test_data[target_variable].values
+
+    svr = SVR(kernel=kernel)
+
+    scaler = StandardScaler()
+    svm_input_train = scaler.fit_transform(svm_input_train)
+    svm_input_test = scaler.transform(svm_input_test)
+    regr = make_pipeline(scaler, svr) # Standardize the data before training
 
     param_space = {
         'svr__C': Real(1e-6, 1e+6, prior='log-uniform'),
@@ -80,17 +91,19 @@ def train_svm(cfg: DictConfig):
     )
 
     start_time = time.time()
-    opt.fit(X_train, y_train)
+    opt.fit(svm_input_train, svm_output_train)
     svr_time = (time.time() - start_time)/60 # time in minutes
 
     log.info(f'Finished training {kernel} SVR for {target_variable}')
 
-    svr_prediction = opt.predict(X_test)
-    r2_score = opt.best_score_
-    rmse_score = rmse(svr_prediction, y_test)
-    mape_score = mape(svr_prediction, y_test)
+    svr_prediction = opt.predict(svm_input_test)
+
+    r2_score = R2(svr_prediction, svm_output_test)
+    rmse_score = rmse(svr_prediction, svm_output_test)
+    mape_score = mape(svr_prediction, svm_output_test)
+    
     print("Best parameters found: ", opt.best_params_)
-    print("Best cross-validation score: ", opt.best_score_)
+    print("Best cross-validation score on traning data: ", opt.best_score_)
     
     return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time}, opt
 
@@ -125,8 +138,11 @@ def main(cfg: DictConfig):
     """)
 
     # Save the opt object to a pickle file
-    with open("./svm_opt.pkl", "wb") as f:
+    file_name = f"./svm_opt_{cfg.get('kernel')}_{cfg.get('target')}.pkl"
+    with open(file_name, "wb") as f:
         pickle.dump(opt, f)
+
+
 
 if __name__ == "__main__":
     main()
