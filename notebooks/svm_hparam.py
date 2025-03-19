@@ -42,10 +42,13 @@ C_DEPTH = "CavityDepth_mm"  # Cavity depth of defects in simulation [mm]
 C_RADIUS = "CavityRadius_mm"  # Cavity radius of defects in simulation [mm]
 
 @task_wrapper
-def train_svm(cfg: DictConfig, rand_seed: int):
+def train_svm(cfg: DictConfig):
 
     kernel = cfg.get("kernel") # get kernel from config
     target_variable = cfg.get("target") # which variable to predict
+    # train the model
+    rand_seed = np.random.randint(0, 10000)
+    print(f"Random seed for train_test_split: {rand_seed}")
 
     log.info(f"Start training {kernel} SVR for {target_variable}")
 
@@ -106,7 +109,7 @@ def train_svm(cfg: DictConfig, rand_seed: int):
     print("Best parameters found: ", opt.best_params_)
     print("Best cross-validation score on traning data: ", opt.best_score_)
     
-    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time}, opt
+    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},opt, rand_seed
 
 
 @hydra.main(version_base="1.3", config_path="../configs", config_name="svm.yaml")
@@ -128,10 +131,8 @@ def main(cfg: DictConfig):
         log.error(f"Invalid target variable. Choose from {valid_target_variables}")
         sys.exit(1)
 
-    rand_seed = np.random.randint(0, 10000)
-    print(f"Random seed for train_test_split: {rand_seed}")
-    # train the model
-    results, opt = train_svm(cfg, rand_seed)
+
+    results, opt, rand_seed = train_svm(cfg)
     log.info(f"""
     Scores for {cfg.get("kernel")} SVR for {cfg.get("target")}:
     R2: {results["R2"]}
