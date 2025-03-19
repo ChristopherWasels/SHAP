@@ -8,7 +8,8 @@ class ANN(nn.Module):
     def __init__(
         self,
         input_size: int = 7,
-        h_layer_sizes: list = [256, 256, 256], # number of neurons in each hidden layer
+        num_layers: int = 3, # number of hidden layers
+        layer_size: int = 200, # number of neurons in each hidden layer
 
         output_size: int = 3,
     ) -> None:
@@ -20,9 +21,10 @@ class ANN(nn.Module):
         """
         super().__init__()
 
-        if len(h_layer_sizes) < 1:
+        if num_layers < 1:
             raise ValueError("There must be at least one hidden layer.")
-        self.h_layer_sizes = h_layer_sizes
+        self.num_layers = num_layers # number  of hidden layer
+        self.layer_size = layer_size # size of the hidden layers
         self.output_size = output_size
         self.input_size = input_size
 
@@ -45,13 +47,13 @@ class ANN(nn.Module):
 
         layers = []
         #Add input layer
-        layers.append(nn_sequence(self.input_size, self.h_layer_sizes[0]))
+        layers.append(nn_sequence(self.input_size, self.layer_size))
 
         #Add hidden layers
-        for idx in range(len(self.h_layer_sizes)):
-            in_features = self.h_layer_sizes[idx]
-            out_features = self.h_layer_sizes[idx + 1] if idx < len(self.h_layer_sizes) - 1 else self.output_size
-            block = nn_sequence(in_features, out_features) if idx < len(self.h_layer_sizes) - 1 else nn.Linear(in_features, out_features) # For hiddenlayer add [Linear, Dropout, BatchNorm, ReLU], but for output layer add only Linear
+        for idx in range(self.num_layers):
+            in_features = self.layer_size
+            out_features = self.layer_size if idx < self.num_layers - 1 else self.output_size
+            block = nn_sequence(in_features, out_features) if idx < self.num_layers - 1 else nn.Linear(in_features, out_features) # For hiddenlayer add [Linear, Dropout, BatchNorm, ReLU], but for output layer add only Linear
             layers.append(block)
   
 

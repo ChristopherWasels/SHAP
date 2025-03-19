@@ -7,7 +7,7 @@ defaults:
   - override /data: SHAP
   - override /model: ANN
   - override /callbacks: default
-  - override /trainer: default
+  - override /trainer: gpu
 
 # all parameters below will be merged with parameters from default configurations set above
 # this allows you to overwrite only specified parameters
@@ -17,20 +17,16 @@ tags: ["SHAP", "ANN"]
 
 
 trainer:
-  min_epochs: 200
-  max_epochs: 400
-  log_every_n_steps: 30
+  min_epochs: 10
+  max_epochs: 100
+  log_every_n_steps: 5
   
 
 model:
-  optimizer:
-    lr: 0.001
   model:
     input_size: 7
-    h_layer_sizes: [200, 200, 200]
     output_size: 3
 
 data:
-  batch_size: 512
   num_workers: 12
 

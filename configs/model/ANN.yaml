@@ -16,7 +16,8 @@ scheduler:
 model:
   _target_: src.models.components.ANN.ANN
   input_size: 7
-  h_layer_sizes: [200, 200, 200]
+  num_layers: 3
+  layer_size: 100
   output_size: 3
 
 # compile model for faster training with pytorch 2.0
