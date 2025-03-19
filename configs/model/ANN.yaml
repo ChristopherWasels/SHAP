@@ -18,7 +18,7 @@ model:
   input_size: 7
   num_layers: 3
   layer_size: 100
-  output_size: 3
+  output_size: 2
 
 # compile model for faster training with pytorch 2.0
 compile: false

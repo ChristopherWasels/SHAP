@@ -16,7 +16,6 @@ input_variables: [
     ]
 target_variables: [
     "Velocity Ux (m/s)", # particle velocity in x direction [m/s]
-    "Total velocity (m/s)", # total particle velocity [m/s]
     "Temperature (K)", # Total particle temperature [K]
     ]
 
