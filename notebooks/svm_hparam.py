@@ -109,7 +109,7 @@ def train_svm(cfg: DictConfig):
     print("Best parameters found: ", opt.best_params_)
     print("Best cross-validation score on traning data: ", opt.best_score_)
     
-    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},opt, rand_seed
+    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},{"Optimizer": opt, "seed": rand_seed}
 
 
 @hydra.main(version_base="1.3", config_path="../configs", config_name="svm.yaml")
@@ -132,7 +132,7 @@ def main(cfg: DictConfig):
         sys.exit(1)
 
 
-    results, opt, rand_seed = train_svm(cfg)
+    results, opt_dict= train_svm(cfg)
     log.info(f"""
     Scores for {cfg.get("kernel")} SVR for {cfg.get("target")}:
     R2: {results["R2"]}
@@ -144,7 +144,7 @@ def main(cfg: DictConfig):
     # Save the opt object and rand_seed to a pickle file
     file_name = f"./svm_opt_{cfg.get('kernel')}_{cfg.get('target')}.pkl"
     with open(file_name, "wb") as f:
-        pickle.dump({"opt": opt, "rand_seed": rand_seed}, f)
+        pickle.dump(opt_dict, f)
 
 
 
