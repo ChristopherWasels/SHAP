@@ -16,6 +16,7 @@ import rootutils
 from omegaconf import DictConfig
 import hydra
 import pickle
+import os
 
 rootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
 
@@ -140,13 +141,13 @@ def main(cfg: DictConfig):
     MAPE: {results["MAPE"]}
     Training Duration: {results["Time"]} minutes
     """)
-
+    
+    os.makedirs("results", exist_ok=True)
+    
     # Save the opt object and rand_seed to a pickle file
-    file_name = f"./svm_opt_{cfg.get('kernel')}_{cfg.get('target')}.pkl"
+    file_name = f"./results/svm_opt_{cfg.get('kernel')}_{cfg.get('target').split(' ')[0]}.pkl"
     with open(file_name, "wb") as f:
         pickle.dump(opt_dict, f)
-
-
 
 if __name__ == "__main__":
     main()
