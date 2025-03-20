@@ -17,6 +17,7 @@ from omegaconf import DictConfig
 import hydra
 import pickle
 import os
+from joblib import dump, load
 
 rootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
 
@@ -75,13 +76,14 @@ def train_svm(cfg: DictConfig):
     svr = SVR(kernel=kernel)
 
     scaler = StandardScaler()
-    svm_input_train = scaler.fit_transform(svm_input_train)
+    scaler.fit(svm_input_train)
+    svm_input_train = scaler.transform(svm_input_train)
     svm_input_test = scaler.transform(svm_input_test)
     regr = make_pipeline(scaler, svr) # Standardize the data before training
 
     param_space = {
         'svr__C': Real(1e-6, 1e+6, prior='log-uniform'),
-        'svr__gamma': Real(1e-6, 1e+1, prior='log-uniform'),
+        'svr__gamma': Real(1e-6, 1e-1, prior='log-uniform'),
         'svr__epsilon': Real(1e-6, 1e+1, prior='log-uniform')
     }
 
@@ -92,7 +94,7 @@ def train_svm(cfg: DictConfig):
         cv=5,  # 5-fold cross-validation
         n_jobs=-1,  # Use all available cores
         verbose=0,
-        random_state=42
+        random_state=rand_seed
     )
 
     start_time = time.time()
@@ -141,13 +143,12 @@ def main(cfg: DictConfig):
     MAPE: {results["MAPE"]}
     Training Duration: {results["Time"]} minutes
     """)
-    
-    os.makedirs("results", exist_ok=True)
+
     
     # Save the opt object and rand_seed to a pickle file
-    file_name = f"./results/svm_opt_{cfg.get('kernel')}_{cfg.get('target').split(' ')[0]}.pkl"
+    file_name = f"./data/svm_opt_{cfg.get('kernel')}_{cfg.get('target').split(' ')[0]}.pkl"
     with open(file_name, "wb") as f:
-        pickle.dump(opt_dict, f)
+        dump(opt_dict, f)
 
 if __name__ == "__main__":
     main()
