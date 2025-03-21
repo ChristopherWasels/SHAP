@@ -89,16 +89,16 @@ def train_svm(cfg: DictConfig):
     svm_input_test = scaler.transform(svm_input_test)
     #regr = make_pipeline(scaler, svr) # Standardize the data before training
 
-    param_space = {
-        'C': [10**i for i in range(-6, 7)],
-        'gamma': [10**i for i in range(-6, 0)],
-        'epsilon': [10**i for i in range(-6, 2)]
-    }
-
     opt = BayesSearchCV(
         estimator=SVR(kernel=kernel),
-        search_spaces=param_space,
-        n_iter=300,  # Number of iterations to perform
+        search_spaces=
+        {
+            'C': Real(1e+1, 1e+6, prior='log-uniform'),
+            'gamma': Real(1e-4, 1e+1, prior='log-uniform'),
+            'epsilon': Real(1e-6, 1e-2, prior='log-uniform'),
+
+        },
+        n_iter=50,  # Number of iterations to perform
         cv=5,  # 5-fold cross-validation
         n_jobs=-1,  # Use all available cores
         verbose=0,
