@@ -124,7 +124,8 @@ class SHAP_datamodule(LightningDataModule):
             simulations = np.random.permutation(simulations)
 
             train_idx = int(self.hparams.train_val_test_split[0] * len(simulations))
-            val_idx = int((self.hparams.train_val_test_split[0] + self.hparams.train_val_test_split[1]) * len(simulations))
+            val_idx = train_idx + int(self.hparams.train_val_test_split[1] * len(simulations))
+            print(f"Train, Val, Test split: {train_idx}, {val_idx}")
 
             train_sims,val_sims,test_sims=np.split(simulations,[train_idx,val_idx])
             train_data = particle_data[particle_data["ID"].isin(train_sims)]
