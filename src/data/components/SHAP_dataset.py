@@ -51,6 +51,10 @@ class SHAP_dataset(Dataset):
         target = np.atleast_2d(target)
         if self.scaler_target is not None:
             target = self.scaler_target.transform(target).flatten()
+        #print(f'shape before {target.shape}')
+        #target = np.atleast_2d(target)
+        #print(f'shape after {target.shape}')
+    
         target = torch.from_numpy(target).float()
         #print(f'shape after {target.shape}')
         return input, target

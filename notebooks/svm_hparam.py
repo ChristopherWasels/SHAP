@@ -98,7 +98,7 @@ def train_svm(cfg: DictConfig):
     opt = BayesSearchCV(
         estimator=SVR(kernel=kernel),
         search_spaces=param_space,
-        n_iter=100,  # Number of iterations to perform
+        n_iter=300,  # Number of iterations to perform
         cv=5,  # 5-fold cross-validation
         n_jobs=-1,  # Use all available cores
         verbose=0,
@@ -120,7 +120,7 @@ def train_svm(cfg: DictConfig):
     print("Best parameters found: ", opt.best_params_)
     print("Best cross-validation score on traning data: ", opt.best_score_)
     
-    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},{"Optimizer": opt, "seed": rand_seed}
+    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},{"Optimizer": opt, "seed": rand_seed,"input_variables": input_variables, "scaler": scaler, "target_variable": target_variable}
 
 
 @hydra.main(version_base="1.3", config_path="../configs", config_name="svm.yaml")

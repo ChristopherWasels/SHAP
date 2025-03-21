@@ -111,7 +111,7 @@ class SHAP_module(LightningModule):
         input, target = batch
         #print(f'input shape {input.shape}, target shape {target.shape}')
         prediction = self.forward(input)
-        loss = self.criterion(prediction.to(torch.float32), target.to(torch.float32))
+        loss = self.criterion(prediction, target)
         return loss, prediction, target
 
     def training_step(

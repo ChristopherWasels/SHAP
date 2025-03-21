@@ -119,24 +119,41 @@ class SHAP_datamodule(LightningDataModule):
         # load and split datasets only if not loaded already
         if not self.data_train and not self.data_val and not self.data_test:   
             print(f"Loading data from {self.path_to_data}")
-            p_data = pd.read_pickle(self.path_to_data) # read the particle data
-            p_data= p_data[self.hparams.input_variables + self.hparams.target_variables] # select the input and target variables
+            particle_data = pd.read_pickle(self.path_to_data) # read the particle data
+            simulations = particle_data["ID"].unique()
+            simulations = np.random.permutation(simulations)
 
-            #fit the scalers:
-            self.scaler_input.fit(p_data[self.hparams.input_variables].values)
-            self.scaler_target.fit(p_data[self.hparams.target_variables].values)
-            
-            split_size = [int(p * p_data.shape[0]) for p in self.hparams.train_val_test_split]
-            
-            split_size[-1] = p_data.shape[0] - sum(split_size[:-1])  # Ensure the sum matches the total number of samples
-            # Create dataset
-            self.dataset = SHAP_dataset(particle_data=p_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables,scaler_input=self.scaler_input,scaler_target=self.scaler_target)
+            train_idx = int(self.hparams.train_val_test_split[0] * len(simulations))
+            val_idx = int((self.hparams.train_val_test_split[0] + self.hparams.train_val_test_split[1]) * len(simulations))
 
-            self.data_train, self.data_val, self.data_test = random_split(
-                dataset=self.dataset,
-                lengths=split_size,
-                generator=torch.Generator(),
-            )
+            train_sims,val_sims,test_sims=np.split(simulations,[train_idx,val_idx])
+            train_data = particle_data[particle_data["ID"].isin(train_sims)]
+            val_data = particle_data[particle_data["ID"].isin(val_sims)]
+            test_data = particle_data[particle_data["ID"].isin(test_sims)]
+            self.scaler_input.fit(train_data[self.hparams.input_variables].values)
+            self.scaler_target.fit(train_data[self.hparams.target_variables].values)
+
+            self.data_train= SHAP_dataset(particle_data=train_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables,scaler_input=self.scaler_input,scaler_target=self.scaler_target)
+            self.data_val= SHAP_dataset(particle_data=val_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables,scaler_input=self.scaler_input,scaler_target=self.scaler_target)
+            self.data_test= SHAP_dataset(particle_data=test_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables,scaler_input=self.scaler_input,scaler_target=self.scaler_target)
+
+            # p_data= p_data[self.hparams.input_variables + self.hparams.target_variables] # select the input and target variables
+
+            # #fit the scalers:
+            # self.scaler_input.fit(p_data[self.hparams.input_variables].values)
+            # self.scaler_target.fit(p_data[self.hparams.target_variables].values)
+            
+            # split_size = [int(p * p_data.shape[0]) for p in self.hparams.train_val_test_split]
+            
+            # split_size[-1] = p_data.shape[0] - sum(split_size[:-1])  # Ensure the sum matches the total number of samples
+            # # Create dataset
+            # self.dataset = SHAP_dataset(particle_data=p_data,input_variables=self.hparams.input_variables, target_variables=self.hparams.target_variables,scaler_input=self.scaler_input,scaler_target=self.scaler_target)
+
+            # self.data_train, self.data_val, self.data_test = random_split(
+            #     dataset=self.dataset,
+            #     lengths=split_size,
+            #     generator=torch.Generator(),
+            # )
 
     def train_dataloader(self) -> DataLoader[Any]:
         """Create and return the train dataloader.
