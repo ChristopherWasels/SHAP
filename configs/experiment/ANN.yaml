@@ -17,7 +17,7 @@ tags: ["SHAP", "ANN"]
 
 
 trainer:
-  min_epochs: 10
+  min_epochs: 20
   max_epochs: 100
   log_every_n_steps: 5
   
