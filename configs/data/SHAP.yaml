@@ -15,7 +15,7 @@ input_variables: [
     "CavityRadius_mm", # Cavity radius of defects in simulation [mm]
     ]
 target_variables: [
-    "Velocity Ux (m/s)", # particle velocity in x direction [m/s]
+   # "Velocity Ux (m/s)", # particle velocity in x direction [m/s]
     "Temperature (K)", # Total particle temperature [K]
     ]
 

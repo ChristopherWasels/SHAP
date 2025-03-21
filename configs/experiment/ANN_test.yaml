@@ -22,7 +22,7 @@ trainer:
 model:
   model:
     input_size: 7
-    output_size: 2
+    output_size: 1
   optimizer:
     lr: 0.1
 data:
