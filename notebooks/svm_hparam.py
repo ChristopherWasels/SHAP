@@ -68,29 +68,37 @@ def train_svm(cfg: DictConfig):
     test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
 
     svm_input_train = train_data[input_variables].values
+    svm_input_test = test_data[input_variables].values
+    
+
+    scaler = StandardScaler()
+    scaler.fit(svm_input_train)
+    print(f'Scaler mean: {scaler.mean_}\nScaler var: {scaler.var_}')
+    svm_input_train = scaler.transform(svm_input_train)
+    svm_input_test = scaler.transform(svm_input_test)
+
+    
+    svm_output_test = test_data[target_variable].values
     svm_output_train = train_data[target_variable].values
 
-    svm_input_test = test_data[input_variables].values
-    svm_output_test = test_data[target_variable].values
-
-    svr = SVR(kernel=kernel)
+    #svr = SVR(kernel=kernel)
 
     scaler = StandardScaler()
     scaler.fit(svm_input_train)
     svm_input_train = scaler.transform(svm_input_train)
     svm_input_test = scaler.transform(svm_input_test)
-    regr = make_pipeline(scaler, svr) # Standardize the data before training
+    #regr = make_pipeline(scaler, svr) # Standardize the data before training
 
     param_space = {
-        'svr__C': Real(1e-6, 1e+6, prior='log-uniform'),
-        'svr__gamma': Real(1e-6, 1e-1, prior='log-uniform'),
-        'svr__epsilon': Real(1e-6, 1e+1, prior='log-uniform')
+        'C': [10**i for i in range(-6, 7)],
+        'gamma': [10**i for i in range(-6, 0)],
+        'epsilon': [10**i for i in range(-6, 2)]
     }
 
     opt = BayesSearchCV(
-        estimator=regr,
+        estimator=SVR(kernel=kernel),
         search_spaces=param_space,
-        n_iter=50,  # Number of iterations to perform
+        n_iter=100,  # Number of iterations to perform
         cv=5,  # 5-fold cross-validation
         n_jobs=-1,  # Use all available cores
         verbose=0,
@@ -98,16 +106,16 @@ def train_svm(cfg: DictConfig):
     )
 
     start_time = time.time()
-    opt.fit(svm_input_train, svm_output_train)
+    _=opt.fit(svm_input_train, svm_output_train)
     svr_time = (time.time() - start_time)/60 # time in minutes
 
     log.info(f'Finished training {kernel} SVR for {target_variable}')
+    log.info(f'Training score: {opt.score(svm_input_test, svm_output_test)}')
+    svm_prediction = opt.predict(svm_input_test)
 
-    svr_prediction = opt.predict(svm_input_test)
-
-    r2_score = R2(svr_prediction, svm_output_test)
-    rmse_score = rmse(svr_prediction, svm_output_test)
-    mape_score = mape(svr_prediction, svm_output_test)
+    r2_score = R2(svm_prediction, svm_output_test)
+    rmse_score = rmse(svm_prediction, svm_output_test)
+    mape_score = mape(svm_prediction, svm_output_test)
     
     print("Best parameters found: ", opt.best_params_)
     print("Best cross-validation score on traning data: ", opt.best_score_)
@@ -144,9 +152,9 @@ def main(cfg: DictConfig):
     Training Duration: {results["Time"]} minutes
     """)
 
-    
+    unique_name = time.strftime("%Y%m%d_%H")
     # Save the opt object and rand_seed to a pickle file
-    file_name = f"./data/svm_opt_{cfg.get('kernel')}_{cfg.get('target').split(' ')[0]}.pkl"
+    file_name = f"./data/svm_opt_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
     with open(file_name, "wb") as f:
         dump(opt_dict, f)
 
