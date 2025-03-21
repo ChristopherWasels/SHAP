@@ -14,6 +14,8 @@ defaults:
 
 tags: ["SHAP", "ANN"]
 
+seed: 555 # set seed for reproducibility of splitting the data into train, validation and test sets
+
 
 
 trainer:
