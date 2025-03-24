@@ -33,7 +33,7 @@ hydra:
     direction: maximize
 
     # total number of runs that will be executed
-    n_trials: 150
+    n_trials: 30
 
     # choose Optuna hyperparameter sampler
     # you can choose bayesian sampler (tpe), random search (without optimization), grid sampler, and others
@@ -45,9 +45,7 @@ hydra:
 
     # define hyperparameter search space
     params:
-      model.optimizer.lr: choice(0.001, 0.01, 0.1,0.9)
-      data.batch_size: choice(256, 512, 1024)
-      model.model.num_layers: range(1, 5)  # Number of hidden layers
-      model.model.layer_size: range(150, 550, 100)  # Size of the hidden layer
+      model.model.num_layers: range(2, 5)  # Number of hidden layers
+      model.model.layer_size: range(500, 2100, 200)  # Size of the hidden layer
         
       
