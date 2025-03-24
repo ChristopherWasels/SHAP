@@ -98,7 +98,7 @@ def train_svm(cfg: DictConfig):
             'epsilon': Real(1e-6, 1e-2, prior='log-uniform'),
 
         },
-        n_iter=150,  # Number of iterations to perform
+        n_iter=100,  # Number of iterations to perform
         cv=5,  # 5-fold cross-validation
         n_jobs=-1,  # Use all available cores
         verbose=0,
