@@ -12,6 +12,7 @@ defaults:
 svm_name: "svm_opt_20250325_06_Temperature.pkl" # options: "linear", "sgd"
 data_dir: ${paths.data_dir}
 target: "Temperature (K)"
+#target: "Velocity Ux (m/s)"
 sample_per_sim: 3 #number of samples used as background data in the shape analysis
 # task name, determines output directory path
 task_name: "train_svr"
