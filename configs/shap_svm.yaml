@@ -1,0 +1,19 @@
+# @package _global_
+
+# specify here default configuration
+# order of defaults determines the order in which configs override each other
+defaults:
+  - _self_
+
+  - logger: null # set logger here or use command line (e.g. `python train.py logger=tensorboard`)
+  - paths: default
+#  - hydra: default
+#  - extras: default
+svm_name: "svm_opt_20250325_06_Temperature.pkl" # options: "linear", "sgd"
+data_dir: ${paths.data_dir}
+target: "Temperature (K)"
+sample_per_sim: 3 #number of samples used as background data in the shape analysis
+# task name, determines output directory path
+task_name: "train_svr"
+tags: ["svr"]
+
