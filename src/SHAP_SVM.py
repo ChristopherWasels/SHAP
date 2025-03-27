@@ -101,12 +101,16 @@ def main(cfg: DictConfig):
     # apply extra utilities
     # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
     shap, _ = calc_shap(cfg)
-    combined_dict = {**cfg, **shap}
     unique_name = time.strftime("%Y%m%d_%H")
     # Save the opt object and rand_seed to a pickle file
-    file_name = f"./data/shap_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
-    with open(file_name, "wb") as f:
-        dump(combined_dict, f)
+    shap_file_name = f"./data/shap_values_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    with open(shap_file_name, "wb") as f:
+        dump({"SHAP_values": shap["SHAP_values"], "SHAP_time": shap["SHAP_time"]}, f)
+
+    # Save the explainer separately
+    explainer_file_name = f"./data/explainer_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    with open(explainer_file_name, "wb") as f:
+        dump(shap["explainer"], f)
 
 if __name__ == "__main__":
     main()
