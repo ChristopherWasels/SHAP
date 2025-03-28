@@ -85,7 +85,13 @@ def calc_shap(cfg: DictConfig):
     
     start_time = time.time()
     explainer_train = KernelExplainer(svm.predict, background_train, feature_names=input_variables)
-    shap_values = explainer_train.shap_values(svm_input_test,silent=True)
+    shap_values = explainer_train.shap_values(svm_input_test, silent=True)
+    explainer_file = os.path.join(cfg["data_dir"], f"explainer_{time.strftime('%Y%m%d_%H%M%S')}.pkl")
+    explainer_train.save(explainer_file)
+    # Save SHAP values to a file using numpy
+    shap_values_file = os.path.join(cfg["data_dir"], f"shap_values_{time.strftime('%Y%m%d_%H%M%S')}.npy")
+    np.save(shap_values_file, shap_values)
+    print(f"SHAP values saved to {shap_values_file}")
     duration = time.time()-start_time
     print(f"Duration of SHAP analysis: {duration}")
     return {"SHAP_values":shap_values, "explainer":explainer_train, "SHAP_time":duration},{}
@@ -101,16 +107,16 @@ def main(cfg: DictConfig):
     # apply extra utilities
     # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
     shap, _ = calc_shap(cfg)
-    unique_name = time.strftime("%Y%m%d_%H")
-    # Save the opt object and rand_seed to a pickle file
-    shap_file_name = f"./data/shap_values_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
-    with open(shap_file_name, "wb") as f:
-        dump({"SHAP_values": shap["SHAP_values"], "SHAP_time": shap["SHAP_time"]}, f)
+    # unique_name = time.strftime("%Y%m%d_%H")
+    # # Save the opt object and rand_seed to a pickle file
+    # shap_file_name = f"./data/shap_values_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    # with open(shap_file_name, "wb") as f:
+    #     dump({"SHAP_values": shap["SHAP_values"], "SHAP_time": shap["SHAP_time"]}, f)
 
-    # Save the explainer separately
-    explainer_file_name = f"./data/explainer_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
-    with open(explainer_file_name, "wb") as f:
-        dump(shap["explainer"], f)
+    # # Save the explainer separately
+    # explainer_file_name = f"./data/explainer_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    # with open(explainer_file_name, "wb") as f:
+    #     dump(shap["explainer"], f)
 
 if __name__ == "__main__":
     main()
