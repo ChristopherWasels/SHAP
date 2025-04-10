@@ -87,12 +87,14 @@ def calc_shap(cfg: DictConfig):
     explainer_train = KernelExplainer(svm.predict, background_train, feature_names=input_variables)
     shap_values = explainer_train.shap_values(svm_input_test, silent=True)
     explainer_file = os.path.join(cfg["data_dir"], f"explainer_{time.strftime('%Y%m%d_%H%M%S')}_{target_variable}.pkl")
-    with open(explainer_file, "wb") as f:
-        explainer_train.save(f)
+   
     # Save SHAP values to a file using numpy
     shap_values_file = os.path.join(cfg["data_dir"], f"shap_values_{time.strftime('%Y%m%d_%H%M%S')}_{target_variable}.npy")
     np.save(shap_values_file, shap_values)
     print(f"SHAP values saved to {shap_values_file}")
+    with open(explainer_file, "wb") as f:
+        dump(explainer_train, f)
+    print(f"Explainer saved to {explainer_file}")
     duration = time.time()-start_time
     print(f"Duration of SHAP analysis: {duration}")
     return {"SHAP_values":shap_values, "explainer":explainer_train, "SHAP_time":duration},{}
