@@ -1,11 +1,12 @@
 import numpy as np
 import pandas as pd
-from sklearn.svm import LinearSVR, SVR
-from sklearn.linear_model import SGDRegressor
-from sklearn.pipeline import make_pipeline
+from sklearn.svm import SVR
+from joblib import dump
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import mean_squared_error as mse
+from sklearn.metrics import root_mean_squared_error as rmse
 from sklearn.metrics import mean_absolute_percentage_error as mape
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score as R2
 import time
 import sys
 import rootutils
@@ -63,42 +64,57 @@ def train_svm(cfg: DictConfig):
 
     log.info(f"Start training {kernel} SVR for {target_variable}")
 
-    if kernel == "sgd": # Linear svm using stochastic gradient descent
-        svr = SGDRegressor(max_iter=10000, tol=1e-05)
-    elif kernel == "linear":
-        svr = LinearSVR(random_state=0, tol=1e-05)
-    elif kernel == "poly":
-        svr = SVR(kernel='poly', C=1.0, degree=3)
-    elif kernel == "rbf":
-        svr = SVR(kernel='rbf', C=1.0, gamma='scale')
-    elif kernel == "sigmoid":
-        svr = SVR(kernel='sigmoid',
-                  C=1.0,
-                  gamma='scale',
-                  coef0=0.0)
+    if kernel == "rbf":
+        svr = SVR(kernel='rbf', C=cfg.get("C"), gamma=cfg.get("gamma"), epsilon=cfg.get("epsilon"))
+   
     else:
         raise ValueError(f"Invalid kernel {kernel}")
 
-    regr = make_pipeline(StandardScaler(), svr) # Standardize the data before training
+    rand_seed = np.random.randint(0, 10000)
+    print(f"Random seed for train_test_split: {rand_seed}")
+
+    log.info(f"Start training {kernel} SVR for {target_variable}")
+
+    if kernel != "rbf":
+        raise ValueError(f"Invalid kernel {kernel}. Only 'rbf' kernel is supported for hyperparameter search.")
+
 
     particle_data = pd.read_pickle("data/particle_data.pkl")
 
     input_variables = [DIAMETER, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]
-    svm_input = particle_data[input_variables].values  # Convert to NumPy array
-    svm_target = particle_data[target_variable].values  # Convert to NumPy array
+    simulations = particle_data[SIM_ID].unique()
+    
+    train_simulations, test_simulations = train_test_split(simulations, test_size=0.2, random_state=rand_seed)
+    train_data = particle_data[particle_data[SIM_ID].isin(train_simulations)]
+    test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
+
+    svm_input_train = train_data[input_variables].values
+    svm_input_test = test_data[input_variables].values
+    
+
+    scaler = StandardScaler()
+    scaler.fit(svm_input_train)
+    print(f'Scaler mean: {scaler.mean_}\nScaler var: {scaler.var_}')
+    svm_input_train = scaler.transform(svm_input_train)
+    svm_input_test = scaler.transform(svm_input_test)
+
+    
+    svm_output_test = test_data[target_variable].values
+    svm_output_train = train_data[target_variable].values
+
 
     start_time = time.time()
-    regr.fit(svm_input, svm_target) # Fit  regressor to the data
+    svr.fit(svm_input_train, svm_output_train) # Fit  regressor to the data
     svr_time = time.time() - start_time
-
     log.info(f'Finished training {kernel} SVR for {target_variable}')
+    log.info(f'Training score: {svr.score(svm_input_test, svm_output_test)}')
+    svm_prediction = svr.predict(svm_input_test)
 
-    svr_prediction = regr.predict(svm_input)
-    r2_score = regr.score(svm_input, svm_target) # compute metrics
-    mse_score = mse(svr_prediction, svm_target)
-    mape_score = mape(svr_prediction, svm_target)
+    r2_score = R2(svm_prediction, svm_output_test)
+    rmse_score = rmse(svm_prediction, svm_output_test)
+    mape_score = mape(svm_prediction, svm_output_test)
     
-    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "MSE": mse_score, "MAPE": mape_score, "Time": svr_time}, regr
+    return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},{"SVR": svr, "seed": rand_seed,"input_variables": input_variables, "scaler": scaler, "target_variable": target_variable}
 
 
 @hydra.main(version_base="1.3", config_path="../configs", config_name="svm.yaml")
@@ -110,8 +126,8 @@ def main(cfg: DictConfig):
     """
     # apply extra utilities
     # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
-    valid_kernels = ["sgd", "linear", "poly", "rbf", "sigmoid"]
-    valid_target_variables = [V_X, V_Y, V_Z, V_TOTAL, T]
+    valid_kernels = ["rbf",]
+    valid_target_variables = [V_X, T]
 
     if cfg.get("kernel") not in valid_kernels:
         log.error(f"Invalid kernel. Choose from {valid_kernels}")
@@ -123,15 +139,20 @@ def main(cfg: DictConfig):
     #extras(cfg)
 
     # train the model
-    results,_ = train_svm(cfg)
-
+    results,opt_dict = train_svm(cfg)
     log.info(f"""
     Scores for {cfg.get("kernel")} SVR for {cfg.get("target")}:
     R2: {results["R2"]}
-    MSE: {results["MSE"]}
+    RMSE: {results["RMSE"]}
     MAPE: {results["MAPE"]}
-    Training Duration: {results["Time"]}
+    Training Duration: {results["Time"]} seconds
     """)
+
+    unique_name = time.strftime("%Y%m%d_%H")
+    # Save the opt object and rand_seed to a pickle file
+    file_name = f"./data/SVM_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    with open(file_name, "wb") as f:
+        dump(opt_dict, f)
 
 if __name__ == "__main__":
     main()

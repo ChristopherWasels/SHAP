@@ -10,7 +10,12 @@ defaults:
 #  - hydra: default
 #  - extras: default
 kernel: "rbf" # options: "linear", "sgd"
-target: "Temperature (K)"
+#target: "Temperature (K)"
+target: "Velocity Ux (m/s)"
+C: 1622.77
+epsilon: 1e-06
+gamma: 0.0073
+
 # task name, determines output directory path
 task_name: "train_svr"
 tags: ["svr"]

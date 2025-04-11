@@ -34,13 +34,13 @@ C_RADIUS = "CavityRadius_mm"  # Cavity radius of defects in simulation [mm]
 def calc_shap(cfg: DictConfig):
     with open(os.path.join(cfg["data_dir"],cfg["svm_name"]), "rb") as f:
         opt = load(f) # load the optimization results
-    svm = opt["Optimizer"].best_estimator_
+    svm = opt["SVR"]
     random_seed = opt["seed"]
     target_variable = opt["target_variable"]
     np.random.seed(random_seed)
     print(f' Starting SHAP analysis for {target_variable}')
     print(f' Random seed: {random_seed}')
-    particle_data = pd.read_pickle(os.path.join(cfg["data_dir"],"particle_data.pkl"))
+    particle_data = pd.read_pickle(cfg.get("data_dir"))
 
     input_variables = opt["input_variables"]
     simulations = particle_data[SIM_ID].unique()

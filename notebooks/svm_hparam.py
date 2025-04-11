@@ -81,14 +81,6 @@ def train_svm(cfg: DictConfig):
     svm_output_test = test_data[target_variable].values
     svm_output_train = train_data[target_variable].values
 
-    #svr = SVR(kernel=kernel)
-
-    scaler = StandardScaler()
-    scaler.fit(svm_input_train)
-    svm_input_train = scaler.transform(svm_input_train)
-    svm_input_test = scaler.transform(svm_input_test)
-    #regr = make_pipeline(scaler, svr) # Standardize the data before training
-
     opt = BayesSearchCV(
         estimator=SVR(kernel=kernel),
         search_spaces=
