@@ -40,7 +40,7 @@ def calc_shap(cfg: DictConfig):
     np.random.seed(random_seed)
     print(f' Starting SHAP analysis for {target_variable}')
     print(f' Random seed: {random_seed}')
-    particle_data = pd.read_pickle(cfg.get("data_dir"))
+    particle_data = pd.read_pickle(os.path.join(cfg.get("data_dir"),"particle_data.pkl")) # load the particle data
 
     input_variables = opt["input_variables"]
     simulations = particle_data[SIM_ID].unique()
