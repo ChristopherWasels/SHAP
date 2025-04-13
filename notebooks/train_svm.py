@@ -7,6 +7,7 @@ from sklearn.metrics import root_mean_squared_error as rmse
 from sklearn.metrics import mean_absolute_percentage_error as mape
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import r2_score as R2
+from sklearn.pipeline import Pipeline
 import time
 import sys
 import rootutils

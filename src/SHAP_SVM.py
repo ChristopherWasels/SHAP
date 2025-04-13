@@ -93,14 +93,14 @@ def calc_shap(cfg: DictConfig):
     #explainer_file = os.path.join(cfg["data_dir"], f"explainer_{time.strftime('%Y%m%d_%H%M%S')}_{target_variable}.pkl")
    
     # Save SHAP values to a file using numpy
-    file_name= f"shap_values_{time.strftime('%Y%m%d_%H%M%S')}_{target_variable}.pkl"
-    dump(shap_values,os.path.join(cfg["data_dir"], file_name))
+    file_name= f"shap_values_{time.strftime('%Y%m%d_%H')}_{target_variable}.pkl"
+    dump({"shap_values": shap_values, "scaler": scaler},os.path.join(cfg["data_dir"], file_name))
     # np.save(shap_values_file, shap_values)
     print(f"SHAP values saved to {file_name}")
     # with open(explainer_file, "wb") as f:
     #     dump(explainer_train, f)
     #print(f"Explainer saved to {explainer_file}")
-    duration = time.time()-start_time
+    duration = (time.time() - start_time) / 60  # Convert duration to minutes
     print(f"Duration of SHAP analysis: {duration}")
     return {"SHAP_values":shap_values, "explainer":explainer_train, "SHAP_time":duration},{}
 
