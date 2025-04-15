@@ -12,7 +12,7 @@ defaults:
 #svm_name: "SVM_20250411_17_Temperature.pkl"
 svm_name: "SVM_20250411_17_Velocity.pkl"
 data_dir: "${paths.data_dir}" # path to the data file
-sample_per_sim: 3 #number of samples used as background data in the shape analysis
+sample_per_sim: 5 #number of samples used as background data in the shape analysis
 # task name, determines output directory path
 task_name: "train_svr"
 tags: ["svr"]

@@ -43,12 +43,12 @@ def calc_shap(cfg: DictConfig):
     particle_data = pd.read_pickle(os.path.join(cfg.get("data_dir"),"particle_data.pkl")) # load the particle data
 
     input_variables = opt["input_variables"]
-    simulations = particle_data[SIM_ID].unique()
+    n_simulations = particle_data[SIM_ID].unique().shape[0] # number of simulations
 
-    train_simulations, test_simulations = train_test_split(simulations, test_size=0.2, random_state=random_seed)
+    #train_simulations, test_simulations = train_test_split(simulations, test_size=0.2, random_state=random_seed)
 
-    train_data = particle_data[particle_data[SIM_ID].isin(train_simulations)]
-    test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
+    #train_data = particle_data[particle_data[SIM_ID].isin(train_simulations)]
+    #test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
 
     #svm_input_train = train_data[input_variables].values
     #svm_input_test = test_data[input_variables].values
@@ -61,31 +61,24 @@ def calc_shap(cfg: DictConfig):
     ### SHAP analysis
     #"sample per sim" is the number of parts we divide the simulation into. The mean of each part is used as a sample for the SHAP analysis.
 
-    background_train =np.zeros((cfg["sample_per_sim"] * train_simulations.shape[0], len(input_variables))) # create a background dataset for the SHAP analysis by computing the "sample_per_sim" mean values of the simulations
-    samples_per_test = 200 # number of samples per simulation for the SHAP analysis
+    background_train =np.zeros((cfg["sample_per_sim"] * n_simulations, len(input_variables))) # create a background dataset for the SHAP analysis by computing the "sample_per_sim" mean values of the simulations
+    shap_samples_per_sim = 200 # number of samples per simulation for the SHAP analysis
     log.info(f"Number of samples per simulation in background data: {cfg['sample_per_sim']}")
-    log.info(f"Number of samples per simulation in test data: {samples_per_test}")
-    shap_inputs=np.zeros((samples_per_test * test_simulations.shape[0], len(input_variables))) # This data is used to compute the SHAP values on, since only the particle diameter varies per simulation, we divide each simulation into 100 parts and compute the mean of each part. This is done to reduce the number of samples and speed up the SHAP analysis.
-    for idx,sim in enumerate(train_simulations):
-        simulation_input = train_data[train_data[SIM_ID]==sim][input_variables] # select a simulation
-        #print(f'background Simulation {idx} has {simulation_input.shape[0]} samples')
-    
+    log.info(f"Number of samples per simulation in test data: {shap_samples_per_sim}")
+    shap_inputs=np.zeros((shap_samples_per_sim * n_simulations, len(input_variables))) # This data is used to compute the SHAP values on, since only the particle diameter varies per simulation, we divide each simulation into 100 parts and compute the mean of each part. This is done to reduce the number of samples and speed up the SHAP analysis.
+    for idx,sim in enumerate(particle_data[SIM_ID].unique()): # loop over all simulations
+        simulation_input = particle_data[particle_data[SIM_ID]==sim][input_variables]# select a simulation
+
+        shap_samples = simulation_input.sample(shap_samples_per_sim, random_state=random_seed).values  # sample the simulation data for  shap computation
+        shap_samples_transformed = scaler.transform(shap_samples) # apply standard scaler
+        shap_inputs[idx*shap_samples_per_sim:(idx+1)*shap_samples_per_sim] = shap_samples_transformed # add to sampled data
+
         simulation_input.sort_values(by=DIAMETER, inplace=True) # sort them by the diameter, only parameter which varies in the simulation
         simulation_splits= np.array_split(simulation_input.values, cfg["sample_per_sim"],axis=0) # split in cfg["sample_per_sim"] parts
         simulation_samples = [np.mean(sim_section, axis=0) for sim_section in simulation_splits] # compute mean of each part
         simulation_samples =np.stack(simulation_samples) # stack them together
         simulation_samples_transformed = scaler.transform(simulation_samples) # apply standard scaler
         background_train[idx*cfg["sample_per_sim"]:(idx+1)*cfg["sample_per_sim"]] = simulation_samples_transformed # add to background data
-    for idx,sim in enumerate(test_simulations):  
-        simulation_input = test_data[test_data[SIM_ID]==sim][input_variables] # select a simulation
-        #print(f'test Simulation {idx} has {simulation_input.shape[0]} samples')
-
-        simulation_input.sort_values(by=DIAMETER, inplace=True) # sort them by the diameter, only parameter which varies in the simulation
-        simulation_splits= np.array_split(simulation_input.values, samples_per_test,axis=0) # split in cfg["sample_per_sim"] parts
-        simulation_samples = [np.mean(sim_section, axis=0) for sim_section in simulation_splits] # compute mean of each part
-        simulation_samples =np.stack(simulation_samples) # stack them together
-        simulation_samples_transformed = scaler.transform(simulation_samples) # apply standard scaler
-        shap_inputs[idx*samples_per_test:(idx+1)*samples_per_test] = simulation_samples_transformed # add to background data
     
     start_time = time.time()
     explainer_train = KernelExplainer(svm.predict, background_train, feature_names=input_variables)
