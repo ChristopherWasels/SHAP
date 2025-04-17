@@ -86,7 +86,7 @@ def calc_shap(cfg: DictConfig):
     #explainer_file = os.path.join(cfg["data_dir"], f"explainer_{time.strftime('%Y%m%d_%H%M%S')}_{target_variable}.pkl")
    
     # Save SHAP values to a file using numpy
-    file_name= f"shap_values_{time.strftime('%Y%m%d_%H')}_{target_variable.replace(" ", "")}.pkl"
+    file_name= f"shap_values_{time.strftime('%Y%m%d_%H')}_{target_variable.replace(' ','')}.pkl"
     if not os.path.exists(cfg["data_dir"]):
         raise FileNotFoundError(f"The directory {cfg['data_dir']} does not exist. Please ensure it is created.")
     dump({"shap_values": shap_values, "scaler": scaler, "target": target_variable},os.path.join(cfg["data_dir"], file_name))
