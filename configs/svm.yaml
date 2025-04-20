@@ -12,9 +12,12 @@ defaults:
 kernel: "rbf" # options: "linear", "sgd"
 #target: "Temperature (K)"
 target: "Velocity Ux (m/s)"
-C: 1622.77
-epsilon: 1e-06
-gamma: 0.0073
+data_dir: ${paths.data_dir}
+file: "particle_data.pkl" # path to the data file
+
+C: 241751
+epsilon: 0.01
+gamma: 0.001
 
 # task name, determines output directory path
 task_name: "train_svr"

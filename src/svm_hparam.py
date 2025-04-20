@@ -58,7 +58,7 @@ def train_svm(cfg: DictConfig):
         raise ValueError(f"Invalid kernel {kernel}. Only 'rbf' kernel is supported for hyperparameter search.")
 
 
-    particle_data = pd.read_pickle("data/particle_data.pkl")
+    particle_data = pd.read_pickle(os.path.join(cfg.get("data_dir"),cfg.get('file'))) # load the particle data
 
     input_variables = [DIAMETER, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]
     simulations = particle_data[SIM_ID].unique()
@@ -146,7 +146,7 @@ def main(cfg: DictConfig):
 
     unique_name = time.strftime("%Y%m%d_%H")
     # Save the opt object and rand_seed to a pickle file
-    file_name = f"./data/svm_opt_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    file_name = f"{cfg.get("data_dir")}/svm_opt_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
     with open(file_name, "wb") as f:
         dump(opt_dict, f)
 

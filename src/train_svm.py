@@ -9,6 +9,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import r2_score as R2
 from sklearn.pipeline import Pipeline
 import time
+import os
 import sys
 import rootutils
 from omegaconf import DictConfig
@@ -80,7 +81,7 @@ def train_svm(cfg: DictConfig):
         raise ValueError(f"Invalid kernel {kernel}. Only 'rbf' kernel is supported for hyperparameter search.")
 
 
-    particle_data = pd.read_pickle("data/particle_data.pkl")
+    particle_data = pd.read_pickle(os.path.join(cfg.get("data_dir"),cfg.get('file'))) # load the particle data
 
     input_variables = [DIAMETER, G_P, G_T, PFR, SOD, C_DEPTH, C_RADIUS]
     simulations = particle_data[SIM_ID].unique()
