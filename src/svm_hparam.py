@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 from sklearn.svm import SVR
-from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_absolute_percentage_error as mape
 from sklearn.metrics import root_mean_squared_error as rmse
@@ -15,9 +14,9 @@ import sys
 import rootutils
 from omegaconf import DictConfig
 import hydra
-import pickle
+
 import os
-from joblib import dump, load
+from joblib import dump
 
 rootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
 
@@ -115,7 +114,7 @@ def train_svm(cfg: DictConfig):
     return {"SVR": kernel, "Target": target_variable, "R2": r2_score, "RMSE": rmse_score, "MAPE": mape_score, "Time": svr_time},{"Optimizer": opt, "seed": rand_seed,"input_variables": input_variables, "scaler": scaler, "target_variable": target_variable}
 
 
-@hydra.main(version_base="1.3", config_path="../configs", config_name="svm.yaml")
+@hydra.main(version_base="1.3", config_path="../configs", config_name="svm_hparam.yaml")
 def main(cfg: DictConfig):
     """Main entry point for training.
 
@@ -146,7 +145,7 @@ def main(cfg: DictConfig):
 
     unique_name = time.strftime("%Y%m%d_%H")
     # Save the opt object and rand_seed to a pickle file
-    file_name = f"{cfg.get("data_dir")}/svm_opt_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
+    file_name = f"{cfg.get('data_dir')}/svm_opt_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
     with open(file_name, "wb") as f:
         dump(opt_dict, f)
 

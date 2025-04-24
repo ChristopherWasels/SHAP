@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
 import time
 import rootutils
 from omegaconf import DictConfig
@@ -45,22 +44,9 @@ def calc_shap(cfg: DictConfig):
     input_variables = opt["input_variables"]
     n_simulations = particle_data[SIM_ID].unique().shape[0] # number of simulations
 
-    #train_simulations, test_simulations = train_test_split(simulations, test_size=0.2, random_state=random_seed)
-
-    #train_data = particle_data[particle_data[SIM_ID].isin(train_simulations)]
-    #test_data = particle_data[particle_data[SIM_ID].isin(test_simulations)]
-
-    #svm_input_train = train_data[input_variables].values
-    #svm_input_test = test_data[input_variables].values
-
     scaler = opt["scaler"]
     print(f'Scaler mean: {scaler.mean_}\n Scaler var: {scaler.var_}')
-    #svm_input_train = scaler.transform(svm_input_train)
-    #svm_input_test = scaler.transform(svm_input_test)
-
-    ### SHAP analysis
-    #"sample per sim" is the number of parts we divide the simulation into. The mean of each part is used as a sample for the SHAP analysis.
-
+  
     background_train =np.zeros((cfg["sample_per_sim"] * n_simulations, len(input_variables))) # create a background dataset for the SHAP analysis by computing the "sample_per_sim" mean values of the simulations
     shap_samples_per_sim = 200 # number of samples per simulation for the SHAP analysis
     log.info(f"Number of samples per simulation in background data: {cfg['sample_per_sim']}")
@@ -83,18 +69,15 @@ def calc_shap(cfg: DictConfig):
     start_time = time.time()
     explainer_train = KernelExplainer(svm.predict, background_train, feature_names=input_variables)
     shap_values = explainer_train(shap_inputs)
-    #explainer_file = os.path.join(cfg["data_dir"], f"explainer_{time.strftime('%Y%m%d_%H%M%S')}_{target_variable}.pkl")
    
     # Save SHAP values to a file using numpy
     file_name= f"shap_values_{time.strftime('%Y%m%d_%H')}_{target_variable.replace(' ','').replace('/','')}.pkl" # remove spaces and blackslashes from the target variable name
     if not os.path.exists(cfg["data_dir"]):
         raise FileNotFoundError(f"The directory {cfg['data_dir']} does not exist. Please ensure it is created.")
     dump({"shap_values": shap_values, "scaler": scaler, "target": target_variable},os.path.join(cfg["data_dir"], file_name))
-    # np.save(shap_values_file, shap_values)
+
     print(f"SHAP values saved to {file_name}")
-    # with open(explainer_file, "wb") as f:
-    #     dump(explainer_train, f)
-    #print(f"Explainer saved to {explainer_file}")
+
     duration = (time.time() - start_time) / 60  # Convert duration to minutes
     print(f"Duration of SHAP analysis: {duration} minutes")
     return {"SHAP_values":shap_values, "explainer":explainer_train, "SHAP_time":duration, "target":target_variable},{}
@@ -107,19 +90,9 @@ def main(cfg: DictConfig):
     :param cfg: DictConfig configuration composed by Hydra.
     :return: Optional[float] with optimized metric value.
     """
-    # apply extra utilities
-    # (e.g. ask for tags if none are provided in cfg, print cfg tree, etc.)
-    shap, _ = calc_shap(cfg)
-    # unique_name = time.strftime("%Y%m%d_%H")
-    # # Save the opt object and rand_seed to a pickle file
-    # shap_file_name = f"./data/shap_values_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
-    # with open(shap_file_name, "wb") as f:
-    #     dump({"SHAP_values": shap["SHAP_values"], "SHAP_time": shap["SHAP_time"]}, f)
 
-    # # Save the explainer separately
-    # explainer_file_name = f"./data/explainer_{unique_name}_{cfg.get('target').split(' ')[0]}.pkl"
-    # with open(explainer_file_name, "wb") as f:
-    #     dump(shap["explainer"], f)
+    shap, _ = calc_shap(cfg)
+   
 
 if __name__ == "__main__":
     main()

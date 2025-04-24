@@ -1,0 +1,25 @@
+# @package _global_
+
+# specify here default configuration
+# order of defaults determines the order in which configs override each other
+defaults:
+  - _self_
+
+  - logger: null # set logger here or use command line (e.g. `python train.py logger=tensorboard`)
+  - paths: default
+#  - hydra: default
+#  - extras: default
+kernel: "rbf" # options: "linear", "sgd"
+#target: "Temperature (K)"
+target: "Velocity Ux (m/s)"
+data_dir: ${paths.data_dir}
+file: "particle_data.pkl" # path to the data file
+
+C: 241751
+epsilon: 0.01
+gamma: 0.001
+
+# task name, determines output directory path
+task_name: "hparam search"
+tags: ["svr"]
+
